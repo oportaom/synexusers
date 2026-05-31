@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GreenImpact · Plataforma ESG · Fundares</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Instrument+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+  :root{
+    --bg:#ffffff; --bg2:#f7f9f7; --panel:#ffffff;
+    --ink:#13211b; --ink2:#697a70; --ink3:#9aa79e;
+    --line:#ebeee9; --line2:#dde2dc;
+    --teal:#006462; --teal-d:#00504e; --green:#5da44f; --green-d:#3f7e36;
+    --green-soft:#eef5ea; --teal-soft:#e3efee; --brown:#745341; --brown-soft:#f0e9e4;
+    --rad:14px; --rad-sm:10px; --rad-lg:18px;
+    --disp:"Instrument Serif",serif; --body:"Instrument Sans",sans-serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  body{font-family:var(--body);background:var(--bg);color:var(--ink);line-height:1.5;-webkit-font-smoothing:antialiased;font-size:15px}
+  .num{font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+  .serif{font-family:var(--disp);font-weight:400}
+  svg.ic{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;flex:none}
+  .rise{opacity:0;transform:translateY(10px);animation:rise .5s cubic-bezier(.2,.7,.2,1) forwards}
+  @keyframes rise{to{opacity:1;transform:none}}
+  .d1{animation-delay:.03s}.d2{animation-delay:.08s}.d3{animation-delay:.13s}.d4{animation-delay:.18s}.d5{animation-delay:.23s}.d6{animation-delay:.28s}
+
+  /* ============ LOGIN ============ */
+  #login{min-height:100vh;display:grid;grid-template-columns:1.05fr .95fr}
+  .brandside{background:linear-gradient(165deg,var(--teal-d) 0%,#0a3a38 55%,#06302e 100%);color:#fff;padding:54px;
+    display:flex;flex-direction:column;justify-content:space-between;position:relative;overflow:hidden}
+  .brandside::after{content:"";position:absolute;right:-120px;bottom:-120px;width:380px;height:380px;border-radius:50%;
+    background:radial-gradient(circle,rgba(93,164,79,.22),transparent 68%)}
+  .bs-top{display:flex;align-items:center;gap:13px;position:relative;z-index:1}
+  .bs-top .logo{width:42px;height:42px}
+  .bs-top b{font-size:18px;font-weight:600}
+  .bs-mid{position:relative;z-index:1}
+  .bs-mid h1{font-family:var(--disp);font-weight:400;font-size:46px;line-height:1.08;letter-spacing:-.01em}
+  .bs-mid h1 em{color:#9fd58f;font-style:italic}
+  .bs-mid p{opacity:.7;margin-top:18px;max-width:38ch;font-size:15px}
+  .bs-foot{font-size:12.5px;opacity:.55;position:relative;z-index:1}
+  .formside{display:flex;align-items:center;justify-content:center;padding:40px}
+  .lform{width:100%;max-width:340px}
+  .lform .eyebrow{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink3);font-weight:600}
+  .lform h2{font-family:var(--disp);font-weight:400;font-size:30px;margin:8px 0 28px;letter-spacing:-.01em}
+  .field{margin-bottom:16px}
+  .field label{display:block;font-size:13px;font-weight:600;color:var(--ink2);margin-bottom:7px}
+  .field input{width:100%;font:inherit;font-size:15px;padding:13px 14px;border:1px solid var(--line2);border-radius:var(--rad-sm);
+    background:#fff;color:var(--ink);transition:border-color .15s,box-shadow .15s}
+  .field input:focus{outline:none;border-color:var(--teal);box-shadow:0 0 0 3px var(--teal-soft)}
+  .lbtn{width:100%;border:none;border-radius:var(--rad-sm);padding:14px;font:inherit;font-weight:600;font-size:15px;
+    background:var(--teal);color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;transition:.15s;margin-top:6px}
+  .lbtn:hover{background:var(--teal-d)}
+  .lerr{color:#b3261e;font-size:13px;margin-top:12px;min-height:18px;font-weight:500}
+  .creds{margin-top:26px;padding:14px;background:var(--bg2);border:1px solid var(--line);border-radius:var(--rad-sm);font-size:12.5px;color:var(--ink2)}
+  .creds b{color:var(--ink);font-weight:600}
+  .creds div{margin-top:5px}
+  @media(max-width:840px){#login{grid-template-columns:1fr}.brandside{display:none}}
+
+  /* ============ APP SHELL ============ */
+  #app{display:none;min-height:100vh}
+  #app.on{display:grid;grid-template-columns:248px 1fr}
+  .sidebar{background:var(--bg2);border-right:1px solid var(--line);padding:22px 16px;display:flex;flex-direction:column;
+    position:sticky;top:0;height:100vh}
+  .sb-brand{display:flex;align-items:center;gap:11px;padding:6px 8px 22px}
+  .sb-brand .logo{width:34px;height:34px}
+  .sb-brand b{font-size:16px;font-weight:600;color:var(--teal-d)}
+  .sb-brand span{display:block;font-size:11px;color:var(--ink3);font-weight:500}
+  .nav{display:flex;flex-direction:column;gap:3px}
+  .nav .lab{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink3);font-weight:600;padding:8px 10px 6px}
+  .nav button{display:flex;align-items:center;gap:11px;border:none;background:none;font:inherit;font-size:14.5px;font-weight:500;
+    color:var(--ink2);padding:10px 11px;border-radius:var(--rad-sm);cursor:pointer;text-align:left;transition:.13s}
+  .nav button:hover{background:#eef1ed;color:var(--ink)}
+  .nav button.on{background:#fff;color:var(--teal-d);font-weight:600;box-shadow:0 1px 2px rgba(19,33,27,.06)}
+  .nav button.on svg{stroke:var(--green-d)}
+  .nav button svg{width:18px;height:18px}
+  .sb-user{margin-top:auto;display:flex;align-items:center;gap:10px;padding:12px 10px;border-top:1px solid var(--line)}
+  .sb-user .av{width:36px;height:36px;border-radius:10px;background:var(--teal);color:#fff;display:grid;place-items:center;font-weight:600;font-size:14px;flex:none}
+  .sb-user .ui{flex:1;min-width:0}
+  .sb-user .ui b{font-size:13.5px;font-weight:600;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .sb-user .ui span{font-size:11.5px;color:var(--ink3)}
+  .sb-user .out{border:none;background:none;color:var(--ink3);cursor:pointer;padding:6px;border-radius:8px}
+  .sb-user .out:hover{color:var(--brown)}
+  @media(max-width:840px){
+    #app.on{grid-template-columns:1fr}
+    .sidebar{position:sticky;top:0;height:auto;flex-direction:row;align-items:center;padding:10px 14px;overflow-x:auto;gap:8px;z-index:30}
+    .sb-brand{padding:0 8px 0 0;border-right:1px solid var(--line)}.sb-brand span{display:none}
+    .nav{flex-direction:row;flex:1}.nav .lab{display:none}.nav button{white-space:nowrap;padding:9px 12px}
+    .sb-user{margin:0;border:none;padding:0}.sb-user .ui{display:none}
+  }
+
+  main{padding:40px 48px 70px;max-width:1140px}
+  @media(max-width:840px){main{padding:26px 20px 60px}}
+  .phead{margin-bottom:32px}
+  .phead .eyebrow{font-size:12px;letter-spacing:.13em;text-transform:uppercase;color:var(--green-d);font-weight:600}
+  .phead h1{font-family:var(--disp);font-weight:400;font-size:36px;letter-spacing:-.015em;margin-top:8px;line-height:1.05}
+  .phead p{color:var(--ink2);margin-top:8px;font-size:15.5px;max-width:60ch}
+
+  .grid{display:grid;gap:18px}
+  .g4{grid-template-columns:repeat(4,1fr)}.g3{grid-template-columns:repeat(3,1fr)}.g2{grid-template-columns:repeat(2,1fr)}
+  @media(max-width:900px){.g4{grid-template-columns:repeat(2,1fr)}.g3,.g2{grid-template-columns:1fr}}
+  @media(max-width:520px){.g4{grid-template-columns:1fr}}
+
+  .kpi{border:1px solid var(--line);border-radius:var(--rad);padding:24px;background:var(--panel)}
+  .kpi .kt{display:flex;align-items:center;justify-content:space-between;color:var(--ink3)}
+  .kpi .kt span{font-size:12.5px;font-weight:600;letter-spacing:.02em;text-transform:uppercase;color:var(--ink3)}
+  .kpi .kt svg{width:18px;height:18px;color:var(--green-d)}
+  .kpi .v{font-size:34px;font-weight:600;margin-top:18px;letter-spacing:-.02em}
+  .kpi .v small{font-size:16px;color:var(--ink3);font-weight:500;margin-left:3px}
+  .kpi .sub{font-size:13px;color:var(--ink2);margin-top:4px}
+
+  .panel{border:1px solid var(--line);border-radius:var(--rad-lg);padding:26px;background:var(--panel)}
+  .panel-h{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:22px;flex-wrap:wrap}
+  .panel-h h3{font-size:17px;font-weight:600}
+  .panel-h p{font-size:13px;color:var(--ink2);margin-top:3px}
+
+  /* botones export */
+  .actions{display:flex;gap:10px;flex-wrap:wrap}
+  .ebtn{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line2);background:#fff;color:var(--ink);
+    font:inherit;font-size:13.5px;font-weight:600;padding:10px 14px;border-radius:var(--rad-sm);cursor:pointer;transition:.13s}
+  .ebtn:hover{border-color:var(--green);color:var(--green-d);background:var(--green-soft)}
+  .ebtn.solid{background:var(--teal);color:#fff;border-color:var(--teal)}
+  .ebtn.solid:hover{background:var(--teal-d);color:#fff}
+  .ebtn svg{width:16px;height:16px}
+
+  /* tabla premium */
+  .tbl-wrap{overflow-x:auto}
+  table{width:100%;border-collapse:collapse;font-size:14px}
+  thead th{text-align:left;font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink3);font-weight:600;
+    padding:0 14px 14px;border-bottom:1px solid var(--line);white-space:nowrap}
+  thead th.r{text-align:right}
+  tbody td{padding:15px 14px;border-bottom:1px solid var(--line);color:var(--ink)}
+  tbody td.r{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+  tbody tr:last-child td{border-bottom:none}
+  tbody tr:hover{background:var(--bg2)}
+  .code{font-weight:600;color:var(--teal-d);font-variant-numeric:tabular-nums}
+  .mats{display:flex;flex-wrap:wrap;gap:6px;max-width:360px}
+  .mat{display:inline-flex;align-items:center;gap:6px;color:var(--ink2);background:var(--bg2);border:1px solid var(--line);border-radius:999px;padding:3px 9px;font-size:12px;white-space:nowrap}
+  .mat i{width:7px;height:7px;border-radius:2px}
+  .search{display:flex;align-items:center;gap:9px;background:#fff;border:1px solid var(--line2);border-radius:var(--rad-sm);padding:9px 13px;min-width:240px}
+  .search input{border:none;outline:none;font:inherit;font-size:14px;width:100%;background:none}
+  .search svg{color:var(--ink3);width:17px;height:17px}
+
+  /* breakdown bars (data-focused) */
+  .bd{display:flex;flex-direction:column;gap:16px}
+  .bd .row{display:grid;grid-template-columns:120px 1fr 64px;align-items:center;gap:14px;font-size:14px}
+  .bd .row .nm{color:var(--ink2);font-weight:500}
+  .bd .row .track{height:8px;background:var(--bg2);border-radius:6px;overflow:hidden}
+  .bd .row .track i{display:block;height:100%;width:0;border-radius:6px;transition:width 1s cubic-bezier(.2,.8,.2,1)}
+  .bd .row .vv{text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
+
+  /* eco hero (cliente) */
+  .eco{border:1px solid var(--line);border-radius:var(--rad-lg);padding:40px;background:var(--bg2);text-align:left}
+  .eco .lbl{font-size:13px;color:var(--green-d);font-weight:600;letter-spacing:.06em;text-transform:uppercase}
+  .eco .big{font-family:var(--disp);font-weight:400;font-size:64px;line-height:1;margin-top:14px;letter-spacing:-.02em}
+  .eco .big small{font-size:22px;color:var(--ink3)}
+  .eco .cap{color:var(--ink2);margin-top:10px}
+
+  /* recolectores */
+  .rrow{display:flex;align-items:center;gap:16px;padding:18px 0;border-bottom:1px solid var(--line)}
+  .rrow:last-child{border-bottom:none}
+  .rrow .av{width:44px;height:44px;border-radius:12px;background:var(--teal-soft);color:var(--teal-d);display:grid;place-items:center;font-weight:600;flex:none}
+  .rrow .ri{flex:1;min-width:0}.rrow .ri b{font-weight:600;display:block}.rrow .ri span{font-size:13px;color:var(--ink2)}
+  .rrow .rs{display:flex;gap:28px;margin-right:8px}
+  .rrow .rs div b{font-weight:600;font-variant-numeric:tabular-nums;display:block}.rrow .rs div span{font-size:11.5px;color:var(--ink3);text-transform:uppercase;letter-spacing:.04em}
+  .vbtn{border:1px solid var(--line2);background:#fff;font:inherit;font-size:13px;font-weight:600;padding:9px 14px;border-radius:var(--rad-sm);cursor:pointer;display:inline-flex;align-items:center;gap:7px;transition:.13s;flex:none}
+  .vbtn.no{color:var(--brown);border-color:var(--brown-soft);background:var(--brown-soft)}
+  .vbtn.no:hover{background:var(--brown);color:#fff;border-color:var(--brown)}
+  .vbtn.yes{color:var(--green-d);background:var(--green-soft);border-color:var(--green-soft);cursor:default}
+  @media(max-width:640px){.rrow{flex-wrap:wrap}.rrow .rs{order:3;width:100%;justify-content:flex-start;gap:36px}}
+
+  select{width:100%;font:inherit;font-size:15px;padding:12px 14px;border:1px solid var(--line2);border-radius:var(--rad-sm);background:#fff;color:var(--ink)}
+  select:focus{outline:none;border-color:var(--teal)}
+  .note{font-size:12.5px;color:var(--ink3);margin-top:18px;line-height:1.6}
+</style>
+</head>
+<body>
+
+<!-- logo (sprout entre manos) -->
+<svg style="display:none"><symbol id="leaflogo" viewBox="0 0 100 100">
+  <circle cx="50" cy="50" r="46" fill="none" stroke="currentColor" stroke-width="3" opacity=".95"/>
+  <path d="M50 56 C50 44 50 38 50 32" stroke="currentColor" stroke-width="3" fill="none" stroke-linecap="round"/>
+  <path d="M50 40 C44 32 34 32 30 35 C32 43 42 46 50 42" fill="currentColor" opacity=".55"/>
+  <path d="M50 44 C56 35 66 35 70 38 C68 47 58 49 50 45" fill="currentColor"/>
+  <path d="M30 58 C30 66 38 72 50 72 C62 72 70 66 70 58 L70 62 C70 54 62 56 58 60 L42 60 C38 56 30 54 30 62 Z" fill="currentColor" opacity=".75"/>
+</symbol></svg>
+
+<!-- ============ LOGIN ============ -->
+<section id="login">
+  <div class="brandside">
+    <div class="bs-top"><svg class="logo" style="color:#9fd58f"><use href="#leaflogo"/></svg><b>GreenImpact</b></div>
+    <div class="bs-mid">
+      <h1>Trazabilidad de reciclaje, <em>medida en impacto</em>.</h1>
+      <p>Plataforma ESG de Fundares para registrar, verificar y respaldar legalmente cada kilo recolectado.</p>
+    </div>
+    <div class="bs-foot">© 2026 Fundares · Datos con respaldo legal</div>
+  </div>
+  <div class="formside">
+    <div class="lform rise d1">
+      <div class="eyebrow">Bienvenido</div>
+      <h2>Iniciá sesión</h2>
+      <div class="field"><label>Usuario</label><input id="u" autocomplete="username" placeholder="usuario"></div>
+      <div class="field"><label>Contraseña</label><input id="p" type="password" autocomplete="current-password" placeholder="••••••••" onkeydown="if(event.key==='Enter')login()"></div>
+      <button class="lbtn" onclick="login()"><svg class="ic" style="width:18px;height:18px"><use href="#i-lock"/></svg>Ingresar</button>
+      <div class="lerr" id="lerr"></div>
+      <div class="creds"><b>Credenciales de prueba</b>
+        <div>Cliente — <b>cliente</b> / <b>cliente123</b></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ APP ============ -->
+<div id="app">
+  <aside class="sidebar">
+    <div class="sb-brand"><svg class="logo" style="color:var(--teal)"><use href="#leaflogo"/></svg>
+      <div><b>GreenImpact</b><span>Fundares ESG</span></div></div>
+    <nav class="nav" id="nav"></nav>
+    <div class="sb-user">
+      <div class="av" id="uav">—</div>
+      <div class="ui"><b id="uname">—</b><span id="urole">—</span></div>
+      <button class="out" onclick="logout()" title="Salir"><svg class="ic" style="width:18px;height:18px"><use href="#i-out"/></svg></button>
+    </div>
+  </aside>
+  <main id="content"></main>
+</div>
+
+<!-- iconos -->
+<svg style="display:none">
+  <symbol id="i-leaf" viewBox="0 0 24 24"><path d="M11 20A7 7 0 0 1 4 13C4 8 8 4 17 4C17 13 13 17 8 17"/><path d="M5 19C7 15 10 13 14 11"/></symbol>
+  <symbol id="i-box" viewBox="0 0 24 24"><path d="M21 8 12 3 3 8l9 5 9-5Z"/><path d="M3 8v8l9 5 9-5V8"/><path d="M12 13v8"/></symbol>
+  <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></symbol>
+  <symbol id="i-table" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M3 14h18M9 4v16"/></symbol>
+  <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-5 6-5s6 1.7 6 5"/><path d="M16 5.5a3 3 0 0 1 0 5.5"/><path d="M18 15c2 .6 3 2.2 3 5"/></symbol>
+  <symbol id="i-award" viewBox="0 0 24 24"><circle cx="12" cy="9" r="6"/><path d="m9 14-1.5 7L12 18l4.5 3L15 14"/></symbol>
+  <symbol id="i-cloud" viewBox="0 0 24 24"><path d="M7 18a4 4 0 0 1 0-8 5 5 0 0 1 9.6-1.5A3.5 3.5 0 0 1 18 18Z"/></symbol>
+  <symbol id="i-tree" viewBox="0 0 24 24"><path d="M12 22v-6"/><path d="M12 16a5 5 0 0 0 5-5 4 4 0 0 0-1-2.5A4.5 4.5 0 0 0 12 3a4.5 4.5 0 0 0-4 3.5A4 4 0 0 0 7 11a5 5 0 0 0 5 5Z"/></symbol>
+  <symbol id="i-drop" viewBox="0 0 24 24"><path d="M12 3s6 6 6 10a6 6 0 0 1-12 0c0-4 6-10 6-10Z"/></symbol>
+  <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 3 4 14h7l-1 7 9-11h-7l1-7Z"/></symbol>
+  <symbol id="i-recycle" viewBox="0 0 24 24"><path d="M7 19h10l-2-3M5 13 3 16l3 3m1-13 3-2 3 5m4 2 1 3-3 1M12 3 9 8l4 0"/></symbol>
+  <symbol id="i-sheet" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M4 9h16M9 9v12M4 15h16"/></symbol>
+  <symbol id="i-file" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8Z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h6"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 4v12m0 0 5-5m-5 5-5-5"/><path d="M4 20h16"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 13 4 4L19 7"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3 5 6v5c0 4.5 3 8 7 10 4-2 7-5.5 7-10V6Z"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
+  <symbol id="i-out" viewBox="0 0 24 24"><path d="M9 21H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3"/><path d="M16 17l5-5-5-5M21 12H9"/></symbol>
+</svg>
+
+<script>
+/* ===================== DATOS DEMO ===================== */
+const MAT = {
+  "Plástico PET":{c:"#0e7490",co2:1.5}, "Cartón":{c:"#a16207",co2:1.1}, "Papel":{c:"#7c3aed",co2:1.3},
+  "Vidrio":{c:"#0f7a45",co2:0.3}, "Aluminio":{c:"#64748b",co2:9}, "Metal":{c:"#78716c",co2:2}
+};
+const RECOLECTORES = [
+  {id:"R-001", nombre:"Juan Mamani",   recinto:"Centro Norte",      verificado:true},
+  {id:"R-002", nombre:"María Quispe",  recinto:"Parque Industrial", verificado:false},
+  {id:"R-003", nombre:"Carlos Flores", recinto:"Zona Sur",          verificado:true},
+  {id:"R-004", nombre:"Lucía Vargas",  recinto:"Centro Norte",      verificado:false},
+  {id:"R-005", nombre:"Pedro Choque",  recinto:"Zona Este",         verificado:false}
+];
+const INFORMES = [
+  {cod:"INF-2451", rid:"R-001", fecha:"28/05/2026", hora:"09:42", residuos:[{mat:"Plástico PET",kg:12.5},{mat:"Cartón",kg:6.0},{mat:"Vidrio",kg:4.2}]},
+  {cod:"INF-2452", rid:"R-003", fecha:"28/05/2026", hora:"10:15", residuos:[{mat:"Cartón",kg:18.0},{mat:"Papel",kg:6.0}]},
+  {cod:"INF-2453", rid:"R-002", fecha:"28/05/2026", hora:"11:03", residuos:[{mat:"Vidrio",kg:21.5},{mat:"Aluminio",kg:3.1},{mat:"Plástico PET",kg:7.0}]},
+  {cod:"INF-2454", rid:"R-001", fecha:"27/05/2026", hora:"08:20", residuos:[{mat:"Aluminio",kg:6.2},{mat:"Metal",kg:9.4}]},
+  {cod:"INF-2455", rid:"R-004", fecha:"27/05/2026", hora:"09:50", residuos:[{mat:"Papel",kg:10.8},{mat:"Cartón",kg:8.0},{mat:"Plástico PET",kg:5.5}]},
+  {cod:"INF-2456", rid:"R-003", fecha:"27/05/2026", hora:"14:30", residuos:[{mat:"Cartón",kg:14.4},{mat:"Vidrio",kg:5.0}]},
+  {cod:"INF-2457", rid:"R-005", fecha:"26/05/2026", hora:"10:40", residuos:[{mat:"Metal",kg:28.0},{mat:"Aluminio",kg:14.0}]},
+  {cod:"INF-2458", rid:"R-002", fecha:"26/05/2026", hora:"12:10", residuos:[{mat:"Plástico PET",kg:15.7},{mat:"Papel",kg:7.0}]},
+  {cod:"INF-2459", rid:"R-001", fecha:"26/05/2026", hora:"15:05", residuos:[{mat:"Vidrio",kg:18.0},{mat:"Cartón",kg:10.0}]},
+  {cod:"INF-2460", rid:"R-004", fecha:"25/05/2026", hora:"08:55", residuos:[{mat:"Papel",kg:11.3},{mat:"Plástico PET",kg:6.4}]},
+  {cod:"INF-2461", rid:"R-003", fecha:"25/05/2026", hora:"11:25", residuos:[{mat:"Aluminio",kg:5.6},{mat:"Metal",kg:12.0},{mat:"Vidrio",kg:6.0}]},
+  {cod:"INF-2462", rid:"R-005", fecha:"25/05/2026", hora:"13:40", residuos:[{mat:"Cartón",kg:20.2},{mat:"Papel",kg:13.0}]},
+  {cod:"INF-2463", rid:"R-001", fecha:"24/05/2026", hora:"09:10", residuos:[{mat:"Plástico PET",kg:11.9},{mat:"Aluminio",kg:3.0}]},
+  {cod:"INF-2464", rid:"R-002", fecha:"24/05/2026", hora:"10:30", residuos:[{mat:"Metal",kg:22.5},{mat:"Cartón",kg:9.0}]}
+];
+const TRAB_BENEFICIADOS = 24;
+const USERS = [
+  {user:"cliente", pass:"cliente123", role:"cliente", nombre:"Embol S.A.", recinto:"Centro Norte"}
+];
+
+/* ===================== HELPERS ===================== */
+const recDe = id => RECOLECTORES.find(r=>r.id===id) || {};
+const nombreDe = id => recDe(id).nombre || id;
+const recintoDe = id => recDe(id).recinto || "—";
+const infDe = recinto => INFORMES.filter(i=>recintoDe(i.rid)===recinto);
+const totalInf = i => i.residuos.reduce((a,r)=>a+r.kg,0);
+const lineas = rows => rows.flatMap(i=>i.residuos.map(r=>({cod:i.cod,rid:i.rid,fecha:i.fecha,hora:i.hora,mat:r.mat,kg:r.kg})));
+const sumKg = rows => rows.reduce((a,i)=>a+totalInf(i),0);
+const co2 = rows => lineas(rows).reduce((a,l)=>a+l.kg*(MAT[l.mat]?.co2||1),0);
+const arboles = rows => Math.round(co2(rows)/21);
+const aguaL = rows => Math.round(sumKg(rows)*15);
+const energiaKwh = rows => Math.round(sumKg(rows)*1.8);
+const porMaterial = rows => { const m={}; lineas(rows).forEach(l=>m[l.mat]=(m[l.mat]||0)+l.kg); return m; };
+const porRecolector = rows => { const m={}; rows.forEach(i=>m[i.rid]=(m[i.rid]||0)+totalInf(i)); return m; };
+const fmt = (n,d=0)=> Number(n).toLocaleString("es-BO",{minimumFractionDigits:d,maximumFractionDigits:d});
+
+/* ===================== SESIÓN / NAV ===================== */
+const NAV = {
+  impacto:{label:"Impacto ambiental", icon:"i-leaf"},
+  recolecciones:{label:"Recolecciones", icon:"i-box"},
+  dashboard:{label:"Dashboard", icon:"i-grid"},
+  informes:{label:"Informes", icon:"i-table"},
+  recolectores:{label:"Recolectores", icon:"i-users"},
+  certificados:{label:"Certificados", icon:"i-award"}
+};
+const ROLE_NAV = { cliente:["impacto","recolecciones"], empleado:["dashboard","informes","recolectores","certificados"] };
+const ROLE_LABEL = { cliente:"Cliente", empleado:"Empleado · Fundares" };
+let sesion=null, nav=null;
+
+function login(){
+  const u=document.getElementById("u").value.trim(), p=document.getElementById("p").value;
+  const m=USERS.find(x=>x.user===u && x.pass===p);
+  if(!m){ document.getElementById("lerr").textContent="Usuario o contraseña incorrectos."; return; }
+  sesion=m;
+  document.getElementById("login").style.display="none";
+  document.getElementById("app").classList.add("on");
+  document.getElementById("uname").textContent=m.nombre;
+  document.getElementById("urole").textContent=ROLE_LABEL[m.role];
+  document.getElementById("uav").textContent=m.nombre.split(" ").map(x=>x[0]).join("").slice(0,2).toUpperCase();
+  buildNav();
+  go(ROLE_NAV[m.role][0]);
+}
+function logout(){ sesion=null; document.getElementById("app").classList.remove("on"); document.getElementById("login").style.display="grid";
+  document.getElementById("u").value="";document.getElementById("p").value="";document.getElementById("lerr").textContent="";window.scrollTo(0,0); }
+function buildNav(){
+  document.getElementById("nav").innerHTML =
+    `<div class="lab">Menú</div>`+
+    ROLE_NAV[sesion.role].map(k=>`<button data-k="${k}" onclick="go('${k}')"><svg class="ic"><use href="#${NAV[k].icon}"/></svg>${NAV[k].label}</button>`).join("");
+}
+function go(k){
+  nav=k;
+  document.querySelectorAll("#nav button").forEach(b=>b.classList.toggle("on",b.dataset.k===k));
+  const r={impacto:renderImpacto,recolecciones:renderRecolecciones,dashboard:renderDashboard,informes:renderInformes,recolectores:renderRecolectores,certificados:renderCertificados}[k];
+  r(); window.scrollTo({top:0,behavior:"smooth"});
+}
+function countUp(el){ const tgt=+el.dataset.t,dec=+(el.dataset.dec||0),dur=850,t0=performance.now();
+  (function s(n){const p=Math.min(1,(n-t0)/dur),e=1-Math.pow(1-p,3);el.textContent=fmt(tgt*e,dec);p<1?requestAnimationFrame(s):el.textContent=fmt(tgt,dec);})(t0); }
+function anim(scope){ scope.querySelectorAll("[data-t]").forEach(countUp);
+  requestAnimationFrame(()=>requestAnimationFrame(()=>scope.querySelectorAll(".track i").forEach(i=>i.style.width=i.dataset.w+"%"))); }
+
+/* ===================== VISTAS CLIENTE ===================== */
+function renderImpacto(){
+  const rows=infDe(sesion.recinto);
+  const c=document.getElementById("content");
+  c.innerHTML=`
+    <div class="phead rise d1"><div class="eyebrow">${sesion.nombre} · ${sesion.recinto}</div>
+      <h1>Tu impacto ambiental</h1><p>El resultado de lo reciclado en tu recinto, traducido a impacto real.</p></div>
+    <div class="eco rise d2"><div class="lbl">Total reciclado en tu recinto</div>
+      <div class="big"><span data-t="${sumKg(rows).toFixed(0)}">0</span> <small>kg</small></div>
+      <div class="cap">Acumulado en el período actual.</div></div>
+    <div class="grid g4" style="margin-top:18px">
+      ${kpiEco("i-cloud",co2(rows).toFixed(0),"kg","CO₂ evitado","d3")}
+      ${kpiEco("i-tree",arboles(rows),"","Árboles equivalentes salvados","d4")}
+      ${kpiEco("i-drop",aguaL(rows),"L","Agua ahorrada","d5")}
+      ${kpiEco("i-bolt",energiaKwh(rows),"kWh","Energía ahorrada","d6")}
+    </div>
+    <div class="panel rise d6" style="margin-top:18px">
+      <div class="panel-h"><div><h3>Materiales reciclados en tu recinto</h3><p>Qué se recicló en ${sesion.recinto}</p></div></div>
+      <div class="bd">${bdMateriales(rows)}</div>
+    </div>
+    <p class="note rise d6">Estimaciones a partir de los kilos reciclados y factores ambientales estándar (CO₂ por material; árboles equivalentes = CO₂ ÷ 21 kg/año).</p>`;
+  anim(c);
+}
+function kpiEco(icon,val,unit,lbl,d){return `<div class="kpi rise ${d}"><div class="kt"><span>${lbl}</span><svg class="ic"><use href="#${icon}"/></svg></div>
+  <div class="v"><span data-t="${val}">0</span>${unit?`<small>${unit}</small>`:""}</div></div>`;}
+function bdMateriales(rows){ const pm=porMaterial(rows), max=Math.max(1,...Object.values(pm));
+  return Object.entries(pm).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`
+    <div class="row"><span class="nm">${k}</span><span class="track"><i style="background:${MAT[k].c}" data-w="${Math.round(v/max*100)}"></i></span><span class="vv">${v.toFixed(0)} kg</span></div>`).join(""); }
+
+function renderRecolecciones(){
+  const rows=infDe(sesion.recinto);
+  const c=document.getElementById("content");
+  c.innerHTML=`
+    <div class="phead rise d1"><div class="eyebrow">${sesion.recinto}</div>
+      <h1>Recolecciones de tu recinto</h1><p>Detalle de las recolecciones registradas en ${sesion.recinto}, con respaldo exportable.</p></div>
+    ${panelTabla(rows, "recolecciones-"+sesion.recinto, "Recolecciones · "+sesion.recinto)}`;
+  fillTbl(rows); anim(c);
+}
+
+/* ===================== VISTAS EMPLEADO ===================== */
+function renderDashboard(){
+  const rows=INFORMES, c=document.getElementById("content");
+  const pm=porMaterial(rows), maxM=Math.max(...Object.values(pm));
+  c.innerHTML=`
+    <div class="phead rise d1"><div class="eyebrow">Panel general · Fundares</div>
+      <h1>Dashboard</h1><p>Resumen operativo y de impacto de toda la operación.</p></div>
+    <div class="grid g4">
+      ${kpi("i-box",sumKg(rows).toFixed(0),"kg","Total reciclado","d1")}
+      ${kpi("i-users",TRAB_BENEFICIADOS,"","Trabajadores beneficiados","d2")}
+      ${kpi("i-cloud",co2(rows).toFixed(0),"kg","CO₂ evitado","d3")}
+      ${kpi("i-tree",arboles(rows),"","Árboles salvados","d4")}
+    </div>
+    <div class="panel rise d3" style="margin-top:18px">
+      <div class="panel-h"><div><h3>Composición por material</h3><p>Distribución del total reciclado</p></div></div>
+      <div class="bd">${Object.entries(pm).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`
+        <div class="row"><span class="nm">${k}</span><span class="track"><i style="background:${MAT[k].c};" data-w="${Math.round(v/maxM*100)}"></i></span><span class="vv">${v.toFixed(0)} kg</span></div>`).join("")}</div>
+    </div>`;
+  anim(c);
+}
+function kpi(icon,val,unit,lbl,d){return `<div class="kpi rise ${d}"><div class="kt"><span>${lbl}</span><svg class="ic"><use href="#${icon}"/></svg></div>
+  <div class="v"><span data-t="${val}">0</span>${unit?`<small>${unit}</small>`:""}</div></div>`;}
+
+function renderInformes(){
+  const rows=INFORMES, c=document.getElementById("content");
+  c.innerHTML=`
+    <div class="phead rise d1"><div class="eyebrow">Registro completo</div>
+      <h1>Informes</h1><p>Todos los informes de recolección, exportables para respaldo legal.</p></div>
+    ${panelTabla(rows,"informes-fundares","Informes de recolección · Fundares")}`;
+  fillTbl(rows); anim(c);
+}
+
+function renderRecolectores(){
+  const c=document.getElementById("content");
+  c.innerHTML=`
+    <div class="phead rise d1"><div class="eyebrow">Control de calidad</div>
+      <h1>Recolectores</h1><p>Verificá el trabajo registrado por cada recolector.</p></div>
+    <div class="panel rise d2">${RECOLECTORES.map((r,i)=>{
+      const kg=porRecolector(INFORMES)[r.id]||0, n=INFORMES.filter(x=>x.rid===r.id).length;
+      return `<div class="rrow">
+        <div class="av">${r.nombre.split(" ").map(x=>x[0]).join("").slice(0,2)}</div>
+        <div class="ri"><b>${r.nombre}</b><span>${r.id} · ${r.recinto}</span></div>
+        <div class="rs"><div><b><span data-t="${n}">0</span></b><span>Informes</span></div><div><b><span data-t="${kg.toFixed(0)}">0</span></b><span>Kg</span></div></div>
+        <button class="vbtn ${r.verificado?'yes':'no'}" id="vb-${r.id}" onclick="verificar('${r.id}')"><svg class="ic" style="width:16px;height:16px"><use href="#i-${r.verificado?'check':'shield'}"/></svg>${r.verificado?'Verificado':'Verificar'}</button>
+      </div>`;}).join("")}</div>`;
+  anim(c);
+}
+function verificar(id){ recDe(id).verificado=true; const b=document.getElementById("vb-"+id);
+  b.className="vbtn yes"; b.innerHTML='<svg class="ic" style="width:16px;height:16px"><use href="#i-check"/></svg>Verificado'; }
+
+function renderCertificados(){
+  const c=document.getElementById("content");
+  c.innerHTML=`
+    <div class="phead rise d1"><div class="eyebrow">Cumplimiento</div>
+      <h1>Certificados</h1><p>Constancia individual de que un recolector está en regla.</p></div>
+    <div class="grid g2">
+      <div class="panel rise d2"><div class="panel-h"><div><h3>Generar constancia</h3><p>Seleccioná al recolector</p></div></div>
+        <div style="margin-bottom:16px"><select id="csel">${RECOLECTORES.map(r=>`<option value="${r.id}">${r.nombre} · ${r.id}</option>`).join("")}</select></div>
+        <button class="ebtn solid" onclick="certificadoPDF()"><svg class="ic"><use href="#i-down"/></svg>Generar y descargar PDF</button>
+      </div>
+      <div class="panel rise d3"><div class="panel-h"><div><h3>Contenido</h3><p>Documento oficial</p></div></div>
+        <p style="color:var(--ink2);font-size:14px;line-height:1.7">Incluye nombre, ID, recinto, total recolectado, cantidad de informes, estado de verificación, fecha de emisión y sello de Fundares.</p>
+      </div>
+    </div>`;
+}
+
+/* ===================== TABLA + EXPORT ===================== */
+function panelTabla(rows, fileKey, titulo){
+  return `<div class="panel rise d2">
+    <div class="panel-h">
+      <div class="search"><svg class="ic"><use href="#i-search"/></svg><input id="q" placeholder="Buscar código, recolector o material…" oninput="filterTbl()"></div>
+      <div class="actions">
+        <button class="ebtn" onclick='exportExcel(currentRows,"${fileKey}.xlsx","${titulo}")'><svg class="ic"><use href="#i-sheet"/></svg>Exportar Excel</button>
+        <button class="ebtn solid" onclick='exportPDF(currentRows,"${titulo}","${fileKey}.pdf")'><svg class="ic"><use href="#i-file"/></svg>Planilla PDF (respaldo legal)</button>
+      </div>
+    </div>
+    <div class="tbl-wrap"><table>
+      <thead><tr><th>Código</th><th>Recolector</th><th>Recinto</th><th>Fecha</th><th>Hora</th><th>Materiales</th><th class="r">Total kg</th></tr></thead>
+      <tbody id="tbody"></tbody></table></div>
+    <p class="note">${rows.length} informe(s) · total ${fmt(sumKg(rows),1)} kg. La planilla PDF y el Excel sirven como respaldo legal de la actividad registrada.</p>
+  </div>`;
+}
+let currentRows=[];
+function fillTbl(rows){ currentRows=rows;
+  document.getElementById("tbody").innerHTML = rows.map(i=>`
+    <tr><td class="code">${i.cod}</td><td>${nombreDe(i.rid)}</td><td>${recintoDe(i.rid)}</td><td>${i.fecha}</td><td>${i.hora}</td>
+    <td><span class="mats">${i.residuos.map(r=>`<span class="mat"><i style="background:${MAT[r.mat].c}"></i>${r.mat} ${r.kg.toFixed(1)}</span>`).join("")}</span></td>
+    <td class="r">${totalInf(i).toFixed(1)}</td></tr>`).join("")
+    || `<tr><td colspan="7" style="text-align:center;color:var(--ink3);padding:30px">Sin resultados</td></tr>`; }
+function filterTbl(){ const q=document.getElementById("q").value.toLowerCase();
+  const base = sesion.role==="cliente"?infDe(sesion.recinto):INFORMES;
+  fillTbl(base.filter(i=>(i.cod+nombreDe(i.rid)+recintoDe(i.rid)+i.residuos.map(r=>r.mat).join(" ")).toLowerCase().includes(q))); }
+
+function exportExcel(rows, filename, titulo){
+  const aoa=[[titulo],["Emitido: "+new Date().toLocaleString("es-BO")],[],
+    ["Código","Recolector","Recinto","Fecha","Hora","Material","Kg"]];
+  lineas(rows).forEach(l=>aoa.push([l.cod,nombreDe(l.rid),recintoDe(l.rid),l.fecha,l.hora,l.mat,l.kg]));
+  aoa.push([]); aoa.push(["","","","","","TOTAL",sumKg(rows)]);
+  const ws=XLSX.utils.aoa_to_sheet(aoa);
+  ws["!cols"]=[{wch:12},{wch:18},{wch:16},{wch:12},{wch:8},{wch:16},{wch:10}];
+  const wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb,ws,"Informes"); XLSX.writeFile(wb,filename);
+}
+function exportPDF(rows, titulo, filename){
+  const { jsPDF }=window.jspdf; const doc=new jsPDF({unit:"pt",format:"a4"});
+  const M=40, W=595, PH=842; let y=58;
+  doc.setFont("helvetica","bold");doc.setFontSize(15);doc.setTextColor(0,80,78);
+  doc.text("Fundares · GreenImpact",M,y);
+  doc.setFont("helvetica","normal");doc.setFontSize(9.5);doc.setTextColor(120,128,122);
+  doc.text(titulo,M,y+16); doc.text("Documento de respaldo legal · Emitido "+new Date().toLocaleString("es-BO"),M,y+30);
+  y+=58;
+  const cols=[{k:"cod",t:"CÓDIGO",x:M},{k:"rec",t:"RECOLECTOR",x:M+78},{k:"rin",t:"RECINTO",x:M+188},
+    {k:"fec",t:"FECHA",x:M+280},{k:"hor",t:"HORA",x:M+340},{k:"mat",t:"MATERIAL",x:M+388},{k:"kg",t:"KG",x:W-M,r:true}];
+  function head(){ doc.setFillColor(0,100,98);doc.rect(M,y-13,W-2*M,22,"F");
+    doc.setTextColor(255,255,255);doc.setFont("helvetica","bold");doc.setFontSize(8);
+    cols.forEach(c=>doc.text(c.t,c.x,y+1,{align:c.r?"right":"left"})); y+=22; }
+  head();
+  doc.setFont("helvetica","normal");doc.setFontSize(8.5);
+  lineas(rows).forEach((i,idx)=>{
+    if(y>PH-70){ doc.addPage(); y=58; head(); doc.setFont("helvetica","normal");doc.setFontSize(8.5); }
+    if(idx%2===0){ doc.setFillColor(244,247,244); doc.rect(M,y-11,W-2*M,20,"F"); }
+    doc.setTextColor(40,50,42);
+    const d={cod:i.cod,rec:nombreDe(i.rid),rin:recintoDe(i.rid),fec:i.fecha,hor:i.hora,mat:i.mat,kg:i.kg.toFixed(1)};
+    cols.forEach(c=>doc.text(String(d[c.k]),c.x,y+2,{align:c.r?"right":"left"}));
+    y+=20;
+  });
+  y+=6; doc.setDrawColor(0,100,98);doc.setLineWidth(1);doc.line(M,y,W-M,y); y+=20;
+  doc.setFont("helvetica","bold");doc.setTextColor(0,80,78);doc.setFontSize(10);
+  doc.text("TOTAL: "+fmt(sumKg(rows),1)+" kg  ·  "+rows.length+" informes",W-M,y,{align:"right"});
+  doc.save(filename);
+}
+
+/* ===================== CERTIFICADO INDIVIDUAL ===================== */
+function certificadoPDF(){
+  const id=document.getElementById("csel").value, r=recDe(id);
+  const kg=(porRecolector(INFORMES)[id]||0).toFixed(1), inf=INFORMES.filter(x=>x.rid===id).length;
+  const hoy=new Date().toLocaleDateString("es-BO",{day:"2-digit",month:"long",year:"numeric"});
+  const { jsPDF }=window.jspdf; const doc=new jsPDF({unit:"pt",format:"a4"}); const W=595;
+  doc.setDrawColor(0,100,98);doc.setLineWidth(2);doc.rect(36,36,W-72,760);
+  doc.setDrawColor(93,164,79);doc.setLineWidth(1);doc.rect(44,44,W-88,744);
+  doc.setFillColor(0,100,98);doc.circle(W/2,118,28,"F");doc.setFillColor(93,164,79);doc.circle(W/2,118,15,"F");
+  doc.setFont("helvetica","bold");doc.setTextColor(0,74,72);doc.setFontSize(21);
+  doc.text("CERTIFICADO DE CUMPLIMIENTO",W/2,185,{align:"center"});
+  doc.setFont("helvetica","normal");doc.setTextColor(110,120,110);doc.setFontSize(11);
+  doc.text("Fundares · Plataforma ESG GreenImpact",W/2,205,{align:"center"});
+  doc.setDrawColor(222,226,220);doc.line(95,228,W-95,228);
+  doc.setTextColor(40,50,42);doc.setFontSize(12);
+  doc.text("Se certifica que el recolector:",W/2,270,{align:"center"});
+  doc.setFont("helvetica","bold");doc.setTextColor(47,106,32);doc.setFontSize(20);
+  doc.text(r.nombre,W/2,302,{align:"center"});
+  doc.setFont("helvetica","normal");doc.setTextColor(40,50,42);doc.setFontSize(12);
+  doc.text("se encuentra EN REGLA con los registros de recolección de Fundares.",W/2,334,{align:"center"});
+  let y=400; const L=150;
+  const fila=(k,v)=>{doc.setFont("helvetica","bold");doc.setTextColor(0,100,98);doc.text(k,L,y);
+    doc.setFont("helvetica","normal");doc.setTextColor(40,50,42);doc.text(String(v),L+165,y);y+=30;};
+  fila("ID de recolector:",r.id); fila("Recinto asignado:",r.recinto);
+  fila("Informes registrados:",inf); fila("Total recolectado:",kg+" kg"); fila("Estado:","Verificado");
+  doc.setDrawColor(222,226,220);doc.line(95,560,W-95,560);
+  doc.setTextColor(110,120,110);doc.setFontSize(11);doc.text("Fecha de emisión: "+hoy,W/2,588,{align:"center"});
+  doc.setDrawColor(40,50,42);doc.line(185,690,410,690);doc.setFontSize(10);doc.text("Firma y sello · Fundares",W/2,708,{align:"center"});
+  doc.save("certificado-"+r.id+".pdf");
+}
+</script>
+</body>
+</html>
